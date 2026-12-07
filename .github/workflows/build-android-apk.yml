@@ -48,7 +48,13 @@ jobs:
         with:
           gradle-version: '8.10.2'
 
-      - name: Build Debug APK (signed with debug key for direct phone install)
+      - name: Cache persistent debug keystore (allows updating APK without uninstalling)
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: isosub-android-debug-keystore-v1
+
+      - name: Build Debug APK (signed with persistent debug key for direct phone updates)
         working-directory: android
         run: gradle assembleDebug --no-daemon
 
