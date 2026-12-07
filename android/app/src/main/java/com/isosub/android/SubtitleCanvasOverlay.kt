@@ -29,40 +29,54 @@ class SubtitleCanvasOverlay(
     private val context: Context,
     private val blocksJson: JSONArray,
     private val styleJson: JSONObject,
-    private val timeOffsetSec: Double = 0.0
+    private val timeOffsetSec: Double = 0.0,
+    private val isClipped: Boolean = false
 ) : BitmapOverlay() {
 
-    private var frameBitmap: Bitmap? = null
-    private var frameCanvas: Canvas? = null
+    // Double-buffered ping-pong bitmaps guarantee Media3 uploads fresh OpenGL texture every frame (zero stale cache, zero GC)
+    private var bmpA: Bitmap? = null
+    private var cvsA: Canvas? = null
+    private var bmpB: Bitmap? = null
+    private var cvsB: Canvas? = null
+    private var useA: Boolean = true
+    private var firstPtsUs: Long = -1L
 
     override fun configure(videoSize: Size) {
         super.configure(videoSize)
         val w = max(2, videoSize.width)
         val h = max(2, videoSize.height)
-        frameBitmap?.recycle()
-        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        frameBitmap = bmp
-        frameCanvas = Canvas(bmp)
+        bmpA?.recycle()
+        bmpB?.recycle()
+        bmpA = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        cvsA = Canvas(bmpA!!)
+        bmpB = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        cvsB = Canvas(bmpB!!)
+        firstPtsUs = -1L
     }
 
     override fun getBitmap(presentationTimeUs: Long): Bitmap {
-        var bmp = frameBitmap
-        var cvs = frameCanvas
-        if (bmp == null || cvs == null) {
-            bmp = Bitmap.createBitmap(1080, 1920, Bitmap.Config.ARGB_8888)
-            cvs = Canvas(bmp)
-            frameBitmap = bmp
-            frameCanvas = cvs
+        if (bmpA == null || bmpB == null || cvsA == null || cvsB == null) {
+            bmpA = Bitmap.createBitmap(1080, 1920, Bitmap.Config.ARGB_8888)
+            cvsA = Canvas(bmpA!!)
+            bmpB = Bitmap.createBitmap(1080, 1920, Bitmap.Config.ARGB_8888)
+            cvsB = Canvas(bmpB!!)
         }
-        drawSubtitles(cvs, presentationTimeUs)
-        return bmp
+        val targetBmp = if (useA) bmpA!! else bmpB!!
+        val targetCvs = if (useA) cvsA!! else cvsB!!
+        useA = !useA
+
+        drawSubtitles(targetCvs, presentationTimeUs)
+        return targetBmp
     }
 
     override fun release() {
         super.release()
-        frameBitmap?.recycle()
-        frameBitmap = null
-        frameCanvas = null
+        bmpA?.recycle()
+        bmpB?.recycle()
+        bmpA = null
+        bmpB = null
+        cvsA = null
+        cvsB = null
     }
 
     private data class WordItem(val text: String, val start: Double, val end: Double)
@@ -191,7 +205,15 @@ class SubtitleCanvasOverlay(
 
     private fun drawSubtitles(canvas: Canvas, presentationTimeUs: Long) {
         canvas.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR)
-        val time = timeOffsetSec + (presentationTimeUs / 1_000_000.0)
+        if (firstPtsUs < 0L) {
+            firstPtsUs = presentationTimeUs
+        }
+        // Self-normalizing timestamp: immune to clip-local, source-based, or cumulative PTS across cuts
+        val time = if (isClipped || firstPtsUs > 250_000L) {
+            timeOffsetSec + max(0L, presentationTimeUs - firstPtsUs) / 1_000_000.0
+        } else {
+            presentationTimeUs / 1_000_000.0
+        }
         val activeBlock = blocks.firstOrNull { time >= it.start && time <= it.end } ?: return
 
         val width = canvas.width.toFloat()

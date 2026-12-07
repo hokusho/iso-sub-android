@@ -74,7 +74,7 @@ object VideoExporter {
                     } else {
                         val stMs = (s.optDouble("start", 0.0) * 1000.0).toLong().coerceAtLeast(0L)
                         val enMs = (s.optDouble("end", 0.0) * 1000.0).toLong()
-                        if (enMs > stMs + 40L) {
+                        if (enMs > stMs + 20L) {
                             keptRanges.add(stMs to enMs)
                         }
                     }
@@ -93,11 +93,12 @@ object VideoExporter {
                                 MediaItem.ClippingConfiguration.Builder()
                                     .setStartPositionMs(stMs)
                                     .setEndPositionMs(enMs)
+                                    .setStartsAtKeyFrame(false)
                                     .build()
                             )
                             .build()
                         val itemVideoEffects = if (applySubs) {
-                            listOf(OverlayEffect(listOf(SubtitleCanvasOverlay(context, blocks, style, accOutputSec))))
+                            listOf(OverlayEffect(listOf(SubtitleCanvasOverlay(context, blocks, style, accOutputSec, isClipped = true))))
                         } else {
                             emptyList()
                         }
@@ -110,7 +111,7 @@ object VideoExporter {
                     }
                 } else {
                     val itemVideoEffects = if (applySubs) {
-                        listOf(OverlayEffect(listOf(SubtitleCanvasOverlay(context, blocks, style, 0.0))))
+                        listOf(OverlayEffect(listOf(SubtitleCanvasOverlay(context, blocks, style, 0.0, isClipped = false))))
                     } else {
                         emptyList()
                     }
