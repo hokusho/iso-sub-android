@@ -1,13 +1,15 @@
 package com.isosub.android
 
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.RectF
 import android.graphics.Typeface
+import androidx.media3.common.util.Size
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.effect.CanvasOverlay
+import androidx.media3.effect.BitmapOverlay
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.PI
@@ -18,7 +20,7 @@ import kotlin.math.pow
 import kotlin.math.sin
 
 /**
- * Native Media3 GPU CanvasOverlay replicating ISO SUB's 1:1 anti-overlap layered subtitle engine
+ * Native Media3 GPU BitmapOverlay replicating ISO SUB's 1:1 anti-overlap layered subtitle engine
  * directly on top of every hardware-decoded video frame.
  */
 @UnstableApi
@@ -26,7 +28,40 @@ class SubtitleCanvasOverlay(
     private val blocksJson: JSONArray,
     private val styleJson: JSONObject,
     private val timeOffsetSec: Double = 0.0
-) : CanvasOverlay(true) {
+) : BitmapOverlay() {
+
+    private var frameBitmap: Bitmap? = null
+    private var frameCanvas: Canvas? = null
+
+    override fun configure(videoSize: Size) {
+        super.configure(videoSize)
+        val w = max(2, videoSize.width)
+        val h = max(2, videoSize.height)
+        frameBitmap?.recycle()
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        frameBitmap = bmp
+        frameCanvas = Canvas(bmp)
+    }
+
+    override fun getBitmap(presentationTimeUs: Long): Bitmap {
+        var bmp = frameBitmap
+        var cvs = frameCanvas
+        if (bmp == null || cvs == null) {
+            bmp = Bitmap.createBitmap(1080, 1920, Bitmap.Config.ARGB_8888)
+            cvs = Canvas(bmp)
+            frameBitmap = bmp
+            frameCanvas = cvs
+        }
+        drawSubtitles(cvs, presentationTimeUs)
+        return bmp
+    }
+
+    override fun release() {
+        super.release()
+        frameBitmap?.recycle()
+        frameBitmap = null
+        frameCanvas = null
+    }
 
     private data class WordItem(val text: String, val start: Double, val end: Double)
     private data class BlockItem(val start: Double, val end: Double, val text: String, val words: List<WordItem>)
@@ -128,7 +163,7 @@ class SubtitleCanvasOverlay(
         }
     }
 
-    override fun onDraw(canvas: Canvas, presentationTimeUs: Long) {
+    private fun drawSubtitles(canvas: Canvas, presentationTimeUs: Long) {
         canvas.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR)
         val time = timeOffsetSec + (presentationTimeUs / 1_000_000.0)
         val activeBlock = blocks.firstOrNull { time >= it.start && time <= it.end } ?: return
