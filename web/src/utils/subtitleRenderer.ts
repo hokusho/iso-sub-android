@@ -63,9 +63,10 @@ export function renderSubtitlesOnCanvas(
   const scaleFactor = (refSide / 1080) * 3.1;
   const fontSize = Math.max(14, (style.fontSize || 20) * scaleFactor);
   const fontWeight = style.fontWeight || 800;
+  const fontFamily = style.fontFamily || 'Montserrat';
 
   ctx.save();
-  ctx.font = `${fontWeight} ${fontSize}px -apple-system, BlinkMacSystemFont, Roboto, sans-serif`;
+  ctx.font = `${fontWeight} ${fontSize}px "${fontFamily}", -apple-system, BlinkMacSystemFont, Roboto, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';

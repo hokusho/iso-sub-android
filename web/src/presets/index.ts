@@ -9,9 +9,22 @@ export const COLOR_PALETTE_36: string[] = [
   '#84CC16', '#4ADE80', '#16A34A', '#15803D', '#78350F', '#92400E',
 ];
 
+export const FONT_LIST: Array<{ name: string; tagline: string }> = [
+  { name: 'Montserrat', tagline: 'Moderna e limpa' },
+  { name: 'Poppins', tagline: 'Geometrica suave' },
+  { name: 'Inter', tagline: 'Editorial nitida' },
+  { name: 'Rubik', tagline: 'Arredondada forte' },
+  { name: 'Anton', tagline: 'Impacto alto' },
+  { name: 'Archivo Black', tagline: 'Pesada e direta' },
+  { name: 'Bebas Neue', tagline: 'Condensada cinema' },
+  { name: 'Oswald', tagline: 'Compacta vertical' },
+  { name: 'Roboto', tagline: 'Equilibrada' },
+  { name: 'Syne', tagline: 'Estilo criativo' },
+];
+
 export const DEFAULT_STYLE: SubtitleStyle = {
   presetName: 'Destaque Animado',
-  fontFamily: 'sans-serif',
+  fontFamily: 'Montserrat',
   fontWeight: 800,
   fontSize: 20,
   lineHeight: 1.3,

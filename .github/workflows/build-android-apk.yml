@@ -24,6 +24,42 @@ jobs:
           npm install
           npm run build
 
+      - name: Bundle 10 offline TTF subtitle fonts into Android assets
+        run: |
+          python3 - << 'EOF'
+          import os, re, urllib.request
+
+          out_dir = "android/app/src/main/assets/fonts"
+          os.makedirs(out_dir, exist_ok=True)
+
+          fonts = [
+            ("Montserrat.ttf", "https://fonts.googleapis.com/css2?family=Montserrat:wght@800"),
+            ("Poppins.ttf", "https://fonts.googleapis.com/css2?family=Poppins:wght@800"),
+            ("Inter.ttf", "https://fonts.googleapis.com/css2?family=Inter:wght@800"),
+            ("Rubik.ttf", "https://fonts.googleapis.com/css2?family=Rubik:wght@800"),
+            ("Anton.ttf", "https://fonts.googleapis.com/css2?family=Anton"),
+            ("ArchivoBlack.ttf", "https://fonts.googleapis.com/css2?family=Archivo+Black"),
+            ("BebasNeue.ttf", "https://fonts.googleapis.com/css2?family=Bebas+Neue"),
+            ("Oswald.ttf", "https://fonts.googleapis.com/css2?family=Oswald:wght@700"),
+            ("Roboto.ttf", "https://fonts.googleapis.com/css2?family=Roboto:wght@900"),
+            ("Syne.ttf", "https://fonts.googleapis.com/css2?family=Syne:wght@800"),
+          ]
+
+          for filename, css_url in fonts:
+            req = urllib.request.Request(css_url, headers={"User-Agent": "Mozilla/4.0"})
+            css = urllib.request.urlopen(req, timeout=30).read().decode("utf-8")
+            urls = re.findall(r"https://fonts\.gstatic\.com/[^\s)]+\.ttf", css)
+            if not urls:
+              raise RuntimeError(f"TTF URL not found for {filename}")
+            ttf_url = urls[-1]
+            dest = os.path.join(out_dir, filename)
+            urllib.request.urlretrieve(ttf_url, dest)
+            size = os.path.getsize(dest)
+            print(f"Downloaded {filename} ({size} bytes)")
+            if size < 10000:
+              raise RuntimeError(f"Font file too small for {filename}")
+          EOF
+
       - name: Clone official whisper.cpp (v1.7.6) for ARM64 JNI
         run: |
           git clone --depth 1 --branch v1.7.6 https://github.com/ggml-org/whisper.cpp.git android/app/src/main/cpp/whisper

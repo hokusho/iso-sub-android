@@ -16,7 +16,7 @@ import {
   WhisperModelId,
   WhisperModelStatus,
 } from './types';
-import { DEFAULT_STYLE, PRESETS } from './presets';
+import { DEFAULT_STYLE, FONT_LIST, PRESETS } from './presets';
 import {
   buildSrtContent,
   chunkWordsIntoBlocks,
@@ -151,6 +151,13 @@ export const App: React.FC = () => {
       unsub3();
     };
   }, [refreshModels]);
+
+  // Preload active bundled offline font on Canvas
+  useEffect(() => {
+    if (document.fonts?.load) {
+      document.fonts.load(`${style.fontWeight || 800} 48px "${style.fontFamily || 'Montserrat'}"`).catch(() => {});
+    }
+  }, [style.fontFamily, style.fontWeight]);
 
   const rebuildBlocks = useCallback(
     (
@@ -905,6 +912,38 @@ export const App: React.FC = () => {
                   >
                     +
                   </button>
+                </div>
+              </div>
+
+              {/* Offline 10-Font Selector */}
+              <div className="flex flex-col gap-1">
+                <span className="text-[11px] font-black text-neutral-800">Fonte (10 Opcoes Offline)</span>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {FONT_LIST.map((f) => {
+                    const active = style.fontFamily === f.name;
+                    return (
+                      <button
+                        key={f.name}
+                        type="button"
+                        onClick={() => setStyle((p) => ({ ...p, fontFamily: f.name }))}
+                        className={`px-2.5 py-1.5 rounded-xl border-2 text-left transition ${
+                          active
+                            ? 'bg-neutral-900 text-white border-neutral-900'
+                            : 'bg-neutral-100 text-neutral-900 border-neutral-300'
+                        }`}
+                      >
+                        <div
+                          className="text-xs font-bold leading-tight truncate"
+                          style={{ fontFamily: `"${f.name}", sans-serif` }}
+                        >
+                          {f.name}
+                        </div>
+                        <div className={`text-[9px] ${active ? 'text-neutral-300' : 'text-neutral-500'}`}>
+                          {f.tagline}
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 

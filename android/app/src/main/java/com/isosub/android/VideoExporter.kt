@@ -97,7 +97,7 @@ object VideoExporter {
                             )
                             .build()
                         val itemVideoEffects = if (applySubs) {
-                            listOf(OverlayEffect(listOf(SubtitleCanvasOverlay(blocks, style, accOutputSec))))
+                            listOf(OverlayEffect(listOf(SubtitleCanvasOverlay(context, blocks, style, accOutputSec))))
                         } else {
                             emptyList()
                         }
@@ -110,7 +110,7 @@ object VideoExporter {
                     }
                 } else {
                     val itemVideoEffects = if (applySubs) {
-                        listOf(OverlayEffect(listOf(SubtitleCanvasOverlay(blocks, style, 0.0))))
+                        listOf(OverlayEffect(listOf(SubtitleCanvasOverlay(context, blocks, style, 0.0))))
                     } else {
                         emptyList()
                     }

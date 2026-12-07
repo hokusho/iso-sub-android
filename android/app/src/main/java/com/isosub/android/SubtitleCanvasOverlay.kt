@@ -1,5 +1,6 @@
 package com.isosub.android
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -25,6 +26,7 @@ import kotlin.math.sin
  */
 @UnstableApi
 class SubtitleCanvasOverlay(
+    private val context: Context,
     private val blocksJson: JSONArray,
     private val styleJson: JSONObject,
     private val timeOffsetSec: Double = 0.0
@@ -93,6 +95,7 @@ class SubtitleCanvasOverlay(
         }
     }
 
+    private val fontFamilyName = styleJson.optString("fontFamily", "Montserrat")
     private val fontSizeBase = styleJson.optDouble("fontSize", 20.0).toFloat()
     private val fontWeight = styleJson.optInt("fontWeight", 800)
     private val lineHeightMult = styleJson.optDouble("lineHeight", 1.3).toFloat()
@@ -127,10 +130,33 @@ class SubtitleCanvasOverlay(
     private val wordsPerLine = styleJson.optInt("wordsPerLine", 3)
     private val maxLines = styleJson.optInt("maxLines", 1)
 
-    private val typeface: Typeface = if (android.os.Build.VERSION.SDK_INT >= 28) {
-        Typeface.create(Typeface.SANS_SERIF, fontWeight.coerceIn(400, 900), false)
-    } else {
-        Typeface.create(Typeface.SANS_SERIF, if (fontWeight >= 600) Typeface.BOLD else Typeface.NORMAL)
+    private val typeface: Typeface = run {
+        val assetMap = mapOf(
+            "montserrat" to "fonts/Montserrat.ttf",
+            "poppins" to "fonts/Poppins.ttf",
+            "inter" to "fonts/Inter.ttf",
+            "rubik" to "fonts/Rubik.ttf",
+            "anton" to "fonts/Anton.ttf",
+            "archivo black" to "fonts/ArchivoBlack.ttf",
+            "bebas neue" to "fonts/BebasNeue.ttf",
+            "oswald" to "fonts/Oswald.ttf",
+            "roboto" to "fonts/Roboto.ttf",
+            "syne" to "fonts/Syne.ttf"
+        )
+        val assetPath = assetMap[fontFamilyName.trim().lowercase()]
+        val loaded = if (assetPath != null) {
+            try {
+                Typeface.createFromAsset(context.assets, assetPath)
+            } catch (_: Exception) {
+                null
+            }
+        } else null
+
+        loaded ?: if (android.os.Build.VERSION.SDK_INT >= 28) {
+            Typeface.create(Typeface.SANS_SERIF, fontWeight.coerceIn(400, 900), false)
+        } else {
+            Typeface.create(Typeface.SANS_SERIF, if (fontWeight >= 600) Typeface.BOLD else Typeface.NORMAL)
+        }
     }
 
     private fun parseColorSafe(hex: String, fallback: Int): Int {
